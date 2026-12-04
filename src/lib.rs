@@ -97,6 +97,7 @@ impl Wire for PostgreSql {
         server: &str,
         database: &str,
         login: &Login,
+        _presenting: Option<&transport::Presenting>,
         timeout: Option<Duration>,
     ) -> Result<Client> {
         let password = (!login.password.is_empty()).then_some(login.password.as_str());
