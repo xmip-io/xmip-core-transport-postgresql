@@ -3,19 +3,19 @@
 PostgreSQL transport: a Receive Location runs a query and each row is a
 Stream, a Send Location inserts a Stream as a row; trust and cleartext login.
 A technology of
-[xmip-core-transport](https://github.com/IlleNilsson/xmip-core-transport).
+[xmip-core-transport](https://github.com/xmip-io/xmip-core-transport).
 
 The transport is every SQL technology's, `transport::sql::SqlTransport`, over
 this crate's `PostgreSql` wire (2026-11-13): its name and schemes, its
 settings, the PostgreSQL dialect, the client, and the far end its loopback
 serves (`accept_one`, `taken`). The protocol — the frontend/backend protocol
 3.0 in its simple query flow, both halves — is
-[xmip-core-library-postgresql](https://github.com/IlleNilsson/xmip-core-library-postgresql)'s,
+[xmip-core-library-postgresql](https://github.com/xmip-io/xmip-core-library-postgresql)'s,
 which the archive target speaks too; until 2026-11-13 it sat here.
 
 ## Acknowledgement
 
-`accept` is every SQL technology's (`transport::sql::accept`): [xmip-core-transport](https://github.com/IlleNilsson/xmip-core-transport)'s README. On `PostgreSQL` it is a statement — `DELETE FROM inbox WHERE id = $1`, an `UPDATE` of a status column — with the row's name in place of `$1`, `PostgreSQL`'s first parameter, written as `PostgreSQL`'s string literal; it runs on the connection kept for the server and database, one round trip per accepted row. A query that consumes as it reads is a `DELETE … RETURNING`.
+`accept` is every SQL technology's (`transport::sql::accept`): [xmip-core-transport](https://github.com/xmip-io/xmip-core-transport)'s README. On `PostgreSQL` it is a statement — `DELETE FROM inbox WHERE id = $1`, an `UPDATE` of a status column — with the row's name in place of `$1`, `PostgreSQL`'s first parameter, written as `PostgreSQL`'s string literal; it runs on the connection kept for the server and database, one round trip per accepted row. A query that consumes as it reads is a `DELETE … RETURNING`.
 
 The SQL it writes and its far end reads — double-quoted identifiers, string
 literals, the bytea hex form, the one INSERT with its table and column
@@ -49,4 +49,4 @@ What a Location of this technology is configured with is two `const`s in its `de
 ## Verification
 
 The included workflow is manual-only and calls the versioned shared workflow at
-`IlleNilsson/.github@v1`.
+`xmip-io/.github@v1`.

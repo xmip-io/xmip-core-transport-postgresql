@@ -3,7 +3,7 @@ name = "xmip-core-transport-postgresql"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/IlleNilsson/xmip-core-transport-postgresql"
+repository = "https://github.com/xmip-io/xmip-core-transport-postgresql"
 description = "PostgreSQL transport: a Receive Location runs a query and each row is a Stream, a Send Location inserts a Stream as a row, over xmip-core-library-postgresql's frontend/backend protocol 3.0; trust and cleartext login. A xmip-core-transport technology."
 publish.workspace = true
 
