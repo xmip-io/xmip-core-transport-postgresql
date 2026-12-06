@@ -1,26 +1,23 @@
 # xmip-core-transport-postgresql
 
-PostgreSQL transport: a Receive Location runs a query and each row is a
-Stream, a Send Location inserts a Stream as a row; trust and cleartext login.
-A technology of
+PostgreSQL transport: a Receive Location runs a query and each row is one
+Stream; a Send Location inserts a Stream as one row. A technology of
 [xmip-core-transport](https://github.com/xmip-io/xmip-core-transport).
 
 The transport is every SQL technology's, `transport::sql::SqlTransport`, over
-this crate's `PostgreSql` wire (2026-11-13): its name and schemes, its
-settings, the PostgreSQL dialect, the client, and the far end its loopback
-serves (`accept_one`, `taken`). The protocol — the frontend/backend protocol
-3.0 in its simple query flow, both halves — is
+this crate's `PostgreSql` wire: its name and schemes, its settings, the
+PostgreSQL dialect, the client, and the far end its loopback serves
+(`accept_one`, `taken`). The protocol — the frontend/backend protocol 3.0 in
+its simple query flow, both halves — is
 [xmip-core-library-postgresql](https://github.com/xmip-io/xmip-core-library-postgresql)'s,
-which the archive target speaks too; until 2026-11-13 it sat here.
+which the archive target speaks too.
 
-## Acknowledgement
-
-`accept` is every SQL technology's (`transport::sql::accept`): [xmip-core-transport](https://github.com/xmip-io/xmip-core-transport)'s README. On `PostgreSQL` it is a statement — `DELETE FROM inbox WHERE id = $1`, an `UPDATE` of a status column — with the row's name in place of `$1`, `PostgreSQL`'s first parameter, written as `PostgreSQL`'s string literal; it runs on the connection kept for the server and database, one round trip per accepted row. A query that consumes as it reads is a `DELETE … RETURNING`.
+## Rows and the payload column
 
 The SQL it writes and its far end reads — double-quoted identifiers, string
 literals, the bytea hex form, the one INSERT with its table and column
 always quoted identifiers so a target can name nothing but them, and a
-statement's verb — is `PostgreSQL`'s as `xmip-core-library-sql` writes it
+statement's verb — is PostgreSQL's as `xmip-core-library-sql` writes it
 (`sql::POSTGRESQL`), the one SQL in the estate.
 
 Where a send target puts its row — `<scheme>://host:port/<database>/<table>/<column>`,
@@ -30,21 +27,39 @@ Where a send target puts its row — `<scheme>://host:port/<database>/<table>/<c
 
 The payload column holds bytes unless the Location declares otherwise (ADR-0038:
 a payload is bytes). `column = "binary"`, the default, writes every Stream in
-the dialect's binary form (the bytea hex form, `\x…`) and reads a value back only from that form;
-`column = "text"` decodes the Stream strictly in its `encoding` — `utf-8`
-unless `utf-16le`, `utf-16be`, `utf-32le` or `utf-32be` is named — writes it as
-a string literal, and encodes a value read back to that form. A Stream or a
-value that is not its declared form is refused, never repaired. The two
-settings and the rule are `xmip-core-transport`'s `sql` module, shared by every
-SQL transport.
+the bytea hex form, `\x…`, and reads a value back only from that form;
+`column = "text"` decodes the Stream strictly in its `encoding` and encodes a
+value read back to that form. A Stream or a value that is not its declared
+form is refused, never repaired. The two settings and the rule are
+`xmip-core-transport`'s `sql` module, shared by every SQL transport.
 
-A Send Location inserts on a connection logged in once per server and database and kept (`transport::Pool`). Until 2026-09-27 every insert logged in and terminated.
+A Send Location inserts on a connection logged in once per server and database
+and kept (`transport::Pool`). A Receive Location runs its query on a connection
+kept the same way, replaced where the server closed it.
 
-A Receive Location runs its query on a connection kept the same way: logged in on its first receive and reused by every receive after, replaced where the server closed it. Until 2026-09-28 every receive logged in and terminated.
+## Acknowledgement
+
+`accept` is every SQL technology's (`transport::sql::accept`): [xmip-core-transport](https://github.com/xmip-io/xmip-core-transport)'s README. On PostgreSQL it is a statement — `DELETE FROM inbox WHERE id = $1`, an `UPDATE` of a status column — with the row's name in place of `$1`, PostgreSQL's first parameter, written as PostgreSQL's string literal; it runs on the connection kept for the server and database, one round trip per accepted row. A query that consumes as it reads is a `DELETE … RETURNING`.
+
+## Security
+
+- **The wire.** In the clear on receive and on send.
+- **What it presents.** A password for a user (`Configured::FRAMES`, `Login`), read as each connection logs in: its own `secret` for its `user` setting, or, where ADR-0019 clause 3 resolves a Party, that Party's `password` identity and the user it names. A server that trusts the user asks for nothing; one that asks for a cleartext password is sent it in the clear.
+- **Not spoken yet.** TLS (Transport Layer Security), which PostgreSQL starts by its `SSLRequest`, and the SCRAM-SHA-256 (Salted Challenge Response Authentication Mechanism) and MD5 password logins; a server that asks for either is told this crate does not speak it (open problem 278).
 
 ## The declaration
 
-What a Location of this technology is configured with is two `const`s in its `declaration` module, `src/declaration.rs`, beside the code, which its wire hands `transport::sql`'s `Configured` (ADR-0064, amendment 2026-11-26): `declaration::SETTINGS`, `user`, `database`, `query`, `accept`, `column`, `encoding` and `timeout`, each what every SQL Location declares (`transport::sql`), and `SCHEMES`, `postgresql` and `postgres`. Built with its `declaration` feature alone (`--no-default-features --features declaration`), the crate is those and nothing more: its code and every crate the code is built on — the protocol and the dialect — are behind the default feature. So the library the surfaces load carries it without the code, through the gathering crate xmip-core-declaration (open problem 48), and the language server and the desktop suggest and check a `PostgreSQL` Location's settings though no node in their process loaded the technology. `test/Declaration.Test.ps1` in the estate holds that the declaration builds nothing the transport capability does not.
+`src/declaration.rs` declares the settings and the schemes `postgresql` and `postgres`, which the wire hands `transport::sql`'s `Configured`; the crate builds with its `declaration` feature alone, as the capability's guide says: [The declaration](https://github.com/xmip-io/xmip-core-transport/blob/main/doc/adding-a-transport.md#the-declaration). Every setting is what every SQL Location declares (`transport::sql`).
+
+| setting | side | default | what it sets |
+| --- | --- | --- | --- |
+| `user` | both | required | the user logged in as |
+| `database` | both | required | the database logged in to, and a target's where it names none |
+| `query` | receive | `SELECT id, payload FROM inbox ORDER BY id` | the query a receive runs |
+| `accept` | receive | optional | the statement run once a row's cycle accepted it |
+| `column` | both | `binary` | whether the payload column holds bytes or text |
+| `encoding` | both | `utf-8` | the Unicode form of a text column's Stream |
+| `timeout` | both | optional | how long a server stopping mid-answer is waited on |
 
 ## Verification
 
