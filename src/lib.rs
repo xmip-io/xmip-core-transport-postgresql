@@ -179,10 +179,11 @@ mod tests {
     use postgresql::backend::{Backend, encode_backend};
     use postgresql::wire::{AUTH_CLEARTEXT, AUTH_SASL};
     use std::assert_matches;
+    use transport::arrived::first_failed;
     use transport::error::TransportError;
     use transport::payload::edge_payloads;
     use transport::sql::{Column, DEFAULT_QUERY};
-    use transport::{Arrived, Configured, Loopback, Transport};
+    use transport::{Configured, Loopback, Transport};
     use xcore::settings::Applies;
 
     /// The bytes 0xff 0xfe as a bytea column answers them.
@@ -217,27 +218,6 @@ mod tests {
         assert!(refused.message.contains("\"user\""), "{}", refused.message);
     }
 
-    /// The first of `arrived` read and refused, the rest taken.
-    fn verdicts(arrived: Vec<Arrived>) -> Result<Vec<Taken>> {
-        let mut taken = Vec::new();
-        for (index, one) in arrived.into_iter().enumerate() {
-            if !one.defers() {
-                return Err(protocol_error("a row that does not defer its verdict"));
-            }
-            if index > 0 {
-                taken.push(one.taken()?);
-                continue;
-            }
-            let (origin, mut body, acknowledgement) = one.into_parts();
-            let mut bytes = Vec::new();
-            std::io::Read::read_to_end(&mut body, &mut bytes)
-                .map_err(|error| transport::error::classify("reading a row", &error))?;
-            acknowledgement.acknowledge(transport::Verdict::Failed)?;
-            taken.push(Taken::new(origin, bytes));
-        }
-        Ok(taken)
-    }
-
     #[test]
     fn a_receive_runs_the_query_and_each_row_is_a_stream() {
         let far_end =
@@ -248,7 +228,7 @@ mod tests {
                 .with_query("SELECT id, kind, payload FROM inbox ORDER BY id")
                 .holding(Column::Text(Form::Utf8))
                 .timing_out_after(secs(2));
-            verdicts(near.receive()?)
+            first_failed(near.receive()?)
         });
         let mut session = accept_one(&far_end, &listener)
             .expect("accepting")
@@ -460,8 +440,8 @@ mod tests {
             let near = || {
                 PostgresTransport::new(address.clone(), "orders", "xmip").timing_out_after(secs(2))
             };
-            let bytes = near().receive().and_then(verdicts);
-            (bytes, near().receive().and_then(verdicts))
+            let bytes = near().receive().and_then(first_failed);
+            (bytes, near().receive().and_then(first_failed))
         });
         let rows: [&[Option<&str>]; 1] = [&[Some("1"), Some(HEX_FFFE)]];
         let mut session = accept_one(&far_end, &listener)
