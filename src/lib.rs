@@ -201,10 +201,9 @@ mod tests {
 
     #[test]
     fn postgresql_declares_its_settings_and_reads_through_them() {
-        use xcore::settings::Given;
-        assert_eq!(PostgresTransport::SETTINGS.problems(), Vec::<String>::new());
-        let text = |name: &str, value: &str| (name.to_string(), Given::Text(value.to_string()));
-        let given = [text("user", "xmip"), text("database", "orders")];
+        use xcore::settings::given;
+        PostgresTransport::SETTINGS.assert_sound();
+        let given = [given("user", "xmip"), given("database", "orders")];
         let built = PostgresTransport::open("db:5432", Applies::Receive, &given).expect("built");
         assert_eq!((built.server(), built.database()), ("db:5432", "orders"));
         assert_eq!(built.login().user, "xmip");
