@@ -221,14 +221,17 @@ mod tests {
     fn verdicts(arrived: Vec<Arrived>) -> Result<Vec<Taken>> {
         let mut taken = Vec::new();
         for (index, one) in arrived.into_iter().enumerate() {
-            assert!(one.defers());
+            if !one.defers() {
+                return Err(protocol_error("a row that does not defer its verdict"));
+            }
             if index > 0 {
                 taken.push(one.taken()?);
                 continue;
             }
             let (origin, mut body, acknowledgement) = one.into_parts();
             let mut bytes = Vec::new();
-            std::io::Read::read_to_end(&mut body, &mut bytes).expect("reading");
+            std::io::Read::read_to_end(&mut body, &mut bytes)
+                .map_err(|error| transport::error::classify("reading a row", &error))?;
             acknowledgement.acknowledge(transport::Verdict::Failed)?;
             taken.push(Taken::new(origin, bytes));
         }
@@ -264,8 +267,9 @@ mod tests {
             event,
             Event::Selected("SELECT id, kind, payload FROM inbox ORDER BY id".into())
         );
-        assert!(
-            session.next_event().expect("terminated").is_none(),
+        assert_matches!(
+            session.next_event().expect("terminated"),
+            None,
             "a verdict, refused or accepted, says nothing to the database"
         );
         let arrived = receiver.join().expect("thread").expect("receiving");
@@ -527,7 +531,7 @@ mod tests {
     fn the_loopback_returns_the_edge_payloads_whole() {
         let pair = PostgresTransport::loopback();
         for (name, payload) in edge_payloads() {
-            assert!(pair.refuses(&payload).is_none(), "{name}");
+            assert_matches!(pair.refuses(&payload), None, "{name}");
             let arrived = pair.round(&payload).expect(name);
             assert_eq!(arrived.bytes, payload, "{name}");
         }
