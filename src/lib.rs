@@ -492,8 +492,12 @@ mod tests {
             ] {
                 let (mut stream, _) = listener.accept().expect("accept");
                 let mut sink = [0u8; 1024];
-                let _ = std::io::Read::read(&mut stream, &mut sink);
+                std::io::Read::read(&mut stream, &mut sink).expect("the startup message");
                 std::io::Write::write_all(&mut stream, answer).expect("write");
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "the client may hang up on the answer; the drain only waits for it"
+                )]
                 let _ = std::io::Read::read(&mut stream, &mut sink);
             }
         });
