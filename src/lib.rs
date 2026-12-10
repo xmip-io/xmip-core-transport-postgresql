@@ -354,9 +354,7 @@ mod tests {
             [0xff, 0xfe],
             "not text, so the bytea hex form"
         );
-        let error = accept_one(&far_end, &listener)
-            .err()
-            .expect("wrong password");
+        let error = accept_one(&far_end, &listener).expect_err("wrong password");
         assert!(error.message.contains("password authentication failed"));
         let (bad_target, refused) = sender.join().expect("thread").expect("sending");
         assert!(!bad_target.expect_err("not a column").retryable);
@@ -485,12 +483,12 @@ mod tests {
             }
         });
         let near = PostgresTransport::new(address, "orders", "xmip").timing_out_after(secs(2));
-        let error = near.connect().err().expect("SCRAM");
+        let error = near.connect().expect_err("SCRAM");
         assert!(!error.retryable);
         assert!(error.message.contains("SCRAM"));
-        let error = near.connect().err().expect("no password configured");
+        let error = near.connect().expect_err("no password configured");
         assert!(error.message.contains("none is configured"));
-        assert!(!near.connect().err().expect("not the protocol").retryable);
+        assert!(!near.connect().expect_err("not the protocol").retryable);
     }
 
     #[test]
