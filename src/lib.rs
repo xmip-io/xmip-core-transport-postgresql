@@ -101,13 +101,11 @@ impl Wire for PostgreSql {
         timeout: Option<Duration>,
     ) -> Result<Client> {
         let password = (!login.password.is_empty()).then_some(login.password.as_str());
-        Ok(Client::connect(
-            server,
-            &login.user,
-            database,
-            password,
-            timeout,
-        )?)
+        #[cfg(test)]
+        let connect = Client::connect_fixture;
+        #[cfg(not(test))]
+        let connect = Client::connect;
+        Ok(connect(server, &login.user, database, password, timeout)?)
     }
 
     /// While the server has not closed the connection. Each statement runs

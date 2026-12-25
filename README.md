@@ -44,7 +44,7 @@ kept the same way, replaced where the server closed it.
 ## Security
 
 - **The wire.** In the clear on receive and on send.
-- **What it presents.** A password for a user (`Configured::FRAMES`, `Login`), read as each connection logs in: its own `secret` for its `user` setting, or, where ADR-0019 clause 3 resolves a Party, that Party's `password` identity and the user it names. A server that trusts the user asks for nothing; one that asks for a cleartext password is sent it in the clear.
+- **Login.** A configured password is refused before connecting until verified TLS is available. A server asking for a password on a connection without credentials is refused too. Only isolated loopback fixtures exercise clear password authentication.
 - **Not spoken yet.** TLS (Transport Layer Security), which PostgreSQL starts by its `SSLRequest`, and the SCRAM-SHA-256 (Salted Challenge Response Authentication Mechanism) and MD5 password logins; a server that asks for either is told this crate does not speak it (open problem 278).
 
 ## The declaration

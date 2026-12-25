@@ -41,6 +41,7 @@ path = "tests/measured/main.rs"
 test = false
 
 [dev-dependencies]
+postgresql = { workspace = true, features = ["test-support"] }
 # The loopback payloads the tests drive, from the capability's test
 # support and never a production build (ADR-0044).
 transport = { workspace = true, features = ["test-support"] }
