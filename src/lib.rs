@@ -202,7 +202,11 @@ mod tests {
     fn postgresql_declares_its_settings_and_reads_through_them() {
         use xcore::settings::given;
         PostgresTransport::SETTINGS.assert_sound();
-        let given = [given("user", "xmip"), given("database", "orders")];
+        let given = [
+            given("user", "xmip"),
+            given("database", "orders"),
+            given("accept", "DELETE FROM inbox WHERE id = $1"),
+        ];
         let built = PostgresTransport::open("db:5432", Applies::Receive, &given).expect("built");
         assert_eq!((built.server(), built.database()), ("db:5432", "orders"));
         assert_eq!(built.login().user, "xmip");

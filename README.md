@@ -56,7 +56,8 @@ kept the same way, replaced where the server closed it.
 | `user` | both | required | the user logged in as |
 | `database` | both | required | the database logged in to, and a target's where it names none |
 | `query` | receive | `SELECT id, payload FROM inbox ORDER BY id` | the query a receive runs |
-| `accept` | receive | optional | the statement run once a row's cycle accepted it |
+| `accept` | receive | required unless `query_consumes` | the statement run once a row's cycle accepted it |
+| `query_consumes` | receive | `false` | the query consumes the rows it reads, so no `accept` is needed |
 | `column` | both | `binary` | whether the payload column holds bytes or text |
 | `encoding` | both | `utf-8` | the Unicode form of a text column's Stream |
 | `timeout` | both | optional | how long a server stopping mid-answer is waited on |

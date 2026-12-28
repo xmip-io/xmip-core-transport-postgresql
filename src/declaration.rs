@@ -3,7 +3,7 @@
 //! hands it to `transport::sql`'s `Configured`. What every SQL Location
 //! declares stays `transport::sql`'s.
 
-use transport::sql::accept::ACCEPT;
+use transport::sql::accept::{ACCEPT, QUERY_CONSUMES};
 use transport::sql::{COLUMN, DATABASE, ENCODING, QUERY, TIMEOUT, USER};
 use xcore::settings::Settings;
 
@@ -11,7 +11,16 @@ use xcore::settings::Settings;
 /// server's host and port: where a Location connects.
 pub const SETTINGS: &Settings = &Settings {
     technology: env!("CARGO_PKG_NAME"),
-    settings: &[USER, DATABASE, QUERY, ACCEPT, COLUMN, ENCODING, TIMEOUT],
+    settings: &[
+        USER,
+        DATABASE,
+        QUERY,
+        ACCEPT,
+        QUERY_CONSUMES,
+        COLUMN,
+        ENCODING,
+        TIMEOUT,
+    ],
 };
 
 /// This technology's schemes, as [`transport::Configured::SCHEMES`] defines
